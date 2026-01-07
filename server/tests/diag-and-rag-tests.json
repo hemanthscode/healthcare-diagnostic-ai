@@ -1,0 +1,255 @@
+{
+  "info": {
+    "name": "Healthcare Diagnostics & RAG Services - All Endpoints",
+    "_postman_id": "a5e0e9c9-0000-0000-0000-000000000002",
+    "description": "Covers all endpoints of diagnostic-service (labs, xray, ecg) and rag-service (diagnosis) so nothing is left untested.\n\nEnvironment variables expected:\n- diag_base_url (e.g. http://localhost:8001)\n- rag_base_url  (e.g. http://localhost:8002)\n\nYou can also copy these requests into your main backend collection if you prefer a single file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Diagnostic Service",
+      "item": [
+        {
+          "name": "Health - Diagnostic Service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{diag_base_url}}/health",
+              "host": [
+                "{{diag_base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Health check for diagnostic-service."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Labs - Analyze",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{diag_base_url}}/api/diagnostics/labs",
+              "host": [
+                "{{diag_base_url}}"
+              ],
+              "path": [
+                "api",
+                "diagnostics",
+                "labs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"p1\",\n  \"case_id\": \"c1\",\n  \"mcp_id\": \"m1\",\n  \"tests\": [\n    {\n      \"test_name\": \"Hemoglobin\",\n      \"value\": 11.5,\n      \"unit\": \"g/dL\",\n      \"reference_range\": \"12-17.5\"\n    },\n    {\n      \"test_name\": \"Troponin\",\n      \"value\": 0.08,\n      \"unit\": \"ng/mL\",\n      \"reference_range\": \"0-0.04\"\n    }\n  ]\n}"
+            },
+            "description": "Calls lab_analyzer.py and returns analysis.tests, abnormalities, summary."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has analysis', () => {",
+                  "  pm.expect(json).to.have.property('analysis');",
+                  "  pm.expect(json.analysis).to.have.property('tests');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "XRay - Analyze",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{diag_base_url}}/api/diagnostics/xray",
+              "host": [
+                "{{diag_base_url}}"
+              ],
+              "path": [
+                "api",
+                "diagnostics",
+                "xray"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"p1\",\n  \"case_id\": \"c1\",\n  \"mcp_id\": \"m1\",\n  \"image_base64\": \"data:image/png;base64,AAAB\",\n  \"body_part\": \"chest\"\n}"
+            },
+            "description": "Calls xray_analyzer.py (MVP stub) and returns findings, confidence, severity."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has result.findings', () => {",
+                  "  pm.expect(json).to.have.property('result');",
+                  "  pm.expect(json.result).to.have.property('findings');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ECG - Analyze",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{diag_base_url}}/api/diagnostics/ecg",
+              "host": [
+                "{{diag_base_url}}"
+              ],
+              "path": [
+                "api",
+                "diagnostics",
+                "ecg"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"p1\",\n  \"case_id\": \"c1\",\n  \"mcp_id\": \"m1\",\n  \"hr\": 115,\n  \"st_elevation\": true,\n  \"chest_pain\": true\n}"
+            },
+            "description": "Calls ecg_analyzer.py with simple rule-based risk logic (high/medium/low)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has result.interpretation', () => {",
+                  "  pm.expect(json).to.have.property('result');",
+                  "  pm.expect(json.result).to.have.property('interpretation');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RAG Service",
+      "item": [
+        {
+          "name": "Health - RAG Service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{rag_base_url}}/health",
+              "host": [
+                "{{rag_base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Health check for rag-service."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "RAG - Diagnosis via Groq",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rag_base_url}}/api/rag/diagnosis",
+              "host": [
+                "{{rag_base_url}}"
+              ],
+              "path": [
+                "api",
+                "rag",
+                "diagnosis"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": \"p1\",\n  \"case_id\": \"c1\",\n  \"mcp_id\": \"m1\",\n  \"symptoms\": {\n    \"reported\": \"Crushing chest pain radiating to left arm\",\n    \"severity\": 9,\n    \"duration\": \"2 hours\",\n    \"associated_symptoms\": [\"shortness of breath\", \"sweating\"]\n  },\n  \"diagnostics\": {\n    \"labs\": {\n      \"summary\": \"Elevated troponin\",\n      \"abnormalities\": [\"Troponin high\"]\n    },\n    \"xray\": {\n      \"findings\": \"No acute lung pathology\",\n      \"severity\": \"low\"\n    },\n    \"ecg\": {\n      \"interpretation\": \"ST elevation in anterior leads\",\n      \"risk_level\": \"high\"\n    }\n  }\n}"
+            },
+            "description": "Calls llm_engine.py, which uses Groq (Llama3) via LangChain to produce differential diagnoses + recommendation JSON."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Has differential_diagnoses array', () => {",
+                  "  pm.expect(json).to.have.property('differential_diagnoses');",
+                  "});",
+                  "pm.test('Has recommendation', () => {",
+                  "  pm.expect(json).to.have.property('recommendation');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": []
+}
